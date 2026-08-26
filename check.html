@@ -119,7 +119,7 @@ let fatal=[], warns=[];
   /* --- 3. icons (this is usually the problem) --- */
   const G3='3. අයිකන්';
   const iconList = (man&&man.icons&&man.icons.length) ? man.icons.map(i=>i.src)
-    : ['./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-192.png','./icons/maskable-512.png'];
+    : ['./icon-192.png','./icon-512.png','./maskable-192.png','./maskable-512.png'];
   let big=0, iconFail=0;
   for(const src of iconList){
     const h=await head(src);
@@ -162,10 +162,10 @@ let fatal=[], warns=[];
   /* --- 5. fonts --- */
   const G5='5. සිංහල අකුරු';
   let fbad=0;
-  for(const f of ['./fonts/body-sinhala-400.woff2','./fonts/disp-sinhala-700.woff2']){
+  for(const f of ['./body-sinhala-400.woff2','./disp-sinhala-700.woff2']){
     const h=await head(f);
     h.ok ? row(G5,'ok',f, Math.round(h.size/1024)+'KB')
-         : (row(G5,'bad',f,'HTTP '+h.status+' — fonts ෆෝල්ඩරය upload වෙලා නෑ'), fbad++);
+         : (row(G5,'bad',f,'HTTP '+h.status+' — මේ අකුරු ෆයිල් එක upload වෙලා නෑ'), fbad++);
   }
   if(fbad) warns.push('fonts missing (offline එකේ අකුරු කැඩෙනවා)');
 

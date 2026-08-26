@@ -3,31 +3,31 @@
    ඒ නිසා ඩේටා නැති වුනත් ඇප් එක ඇරෙනවා.
    ෆයිල් එකක් වෙනස් කළාම පහළ CACHE අංකය වෙනස් කරන්න. */
 
-const CACHE = 'lakshi-v2';
+const CACHE = 'lakshi-v3';
 
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/maskable-512.png',
-  './icons/apple-180.png',
-  './icons/maskable-192.png',
-  './fonts/body-sinhala-400.woff2',
-  './fonts/body-sinhala-500.woff2',
-  './fonts/body-sinhala-600.woff2',
-  './fonts/body-sinhala-700.woff2',
-  './fonts/body-latin-400.woff2',
-  './fonts/body-latin-500.woff2',
-  './fonts/body-latin-600.woff2',
-  './fonts/body-latin-700.woff2',
-  './fonts/disp-sinhala-500.woff2',
-  './fonts/disp-sinhala-600.woff2',
-  './fonts/disp-sinhala-700.woff2',
-  './fonts/disp-latin-500.woff2',
-  './fonts/disp-latin-600.woff2',
-  './fonts/disp-latin-700.woff2'
+  './icon-192.png',
+  './icon-512.png',
+  './maskable-512.png',
+  './apple-180.png',
+  './maskable-192.png',
+  './body-sinhala-400.woff2',
+  './body-sinhala-500.woff2',
+  './body-sinhala-600.woff2',
+  './body-sinhala-700.woff2',
+  './body-latin-400.woff2',
+  './body-latin-500.woff2',
+  './body-latin-600.woff2',
+  './body-latin-700.woff2',
+  './disp-sinhala-500.woff2',
+  './disp-sinhala-600.woff2',
+  './disp-sinhala-700.woff2',
+  './disp-latin-500.woff2',
+  './disp-latin-600.woff2',
+  './disp-latin-700.woff2'
 ];
 
 /* install: හැම දෙයක්ම කැච් එකට දාගන්නවා */
