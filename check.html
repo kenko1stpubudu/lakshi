@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ලක්ශි — පරීක්ෂාව</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;background:#FDF7FA;color:#3A2B42;
+    margin:0;padding:18px;line-height:1.65;font-size:15px}
+  h1{font-size:21px;margin:4px 0 4px}
+  .lead{font-size:13px;color:#8B7A96;margin:0 0 18px}
+  .grp{background:#fff;border:1px solid #F0E3EC;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+  .grp h2{font-size:14px;margin:0 0 10px;color:#8B7A96;font-weight:600;letter-spacing:.03em}
+  .r{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #F7EFF4;align-items:flex-start}
+  .r:last-child{border-bottom:0}
+  .r i{font-style:normal;flex:0 0 20px;font-size:15px}
+  .r div{flex:1;min-width:0;word-break:break-word}
+  .r b{font-weight:600;display:block;font-size:14px}
+  .r small{color:#9C8AA6;font-size:12px;display:block}
+  .ok{color:#3F7A5D}.bad{color:#C4405E}.warn{color:#B07C2E}
+  #verdict{border-radius:16px;padding:16px;margin-bottom:16px;font-size:14px;font-weight:600;line-height:1.7}
+  .vgood{background:#E7F4EE;color:#2F6B4E}
+  .vbad{background:#FCEAEE;color:#A83A55}
+  .vwait{background:#F3EEFA;color:#5A4780}
+  button{width:100%;border:0;border-radius:14px;padding:15px;font-family:inherit;font-size:14px;
+    font-weight:600;color:#fff;background:#CE6E9B;margin-top:6px;cursor:pointer}
+  pre{background:#F7EFF4;border-radius:12px;padding:12px;font-size:11px;overflow-x:auto;
+    white-space:pre-wrap;word-break:break-all;margin:10px 0 0}
+</style>
+</head>
+<body>
+<h1>ලක්ශි — පරීක්ෂාව 🔍</h1>
+<p class="lead">මේ පිටුව ඔයාගෙ site එකේ හැම දෙයක්ම බලලා මොකද වැරදිලා තියෙන්නෙ කියනවා.</p>
+
+<div id="verdict" class="vwait">බලනවා… තත්පර 6ක් ඉන්න.</div>
+<div id="out"></div>
+<button onclick="copyAll()">ප්‍රතිඵල කොපි කරගන්න</button>
+<pre id="raw"></pre>
+
+<script>
+const isStandalone=()=>{try{return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true}catch(e){return false}};
+const out=document.getElementById('out');
+const log=[];
+let groups={};
+
+function grp(name){
+  if(groups[name])return groups[name];
+  const d=document.createElement('div');
+  d.className='grp'; d.innerHTML='<h2>'+name+'</h2>';
+  out.appendChild(d); groups[name]=d; return d;
+}
+function row(g,state,title,detail){
+  const icon={ok:'✅',bad:'❌',warn:'⚠️'}[state];
+  const d=document.createElement('div');
+  d.className='r';
+  d.innerHTML='<i class="'+state+'">'+icon+'</i><div><b>'+title+'</b>'+(detail?'<small>'+detail+'</small>':'')+'</div>';
+  grp(g).appendChild(d);
+  log.push(icon+' ['+g+'] '+title+(detail?' — '+detail:''));
+}
+const bust=u=>u+(u.includes('?')?'&':'?')+'_='+Date.now();
+
+async function head(url){
+  try{
+    const r=await fetch(bust(url),{cache:'no-store'});
+    return {ok:r.ok,status:r.status,type:r.headers.get('content-type')||'?',
+            size:r.headers.get('content-length')||'?'};
+  }catch(e){return {ok:false,status:'network error',type:'-',size:'-'}}
+}
+function imgSize(url){
+  return new Promise(res=>{
+    const i=new Image();
+    i.onload=()=>res({ok:true,w:i.naturalWidth,h:i.naturalHeight});
+    i.onerror=()=>res({ok:false});
+    i.src=bust(url);
+    setTimeout(()=>res({ok:false,timeout:true}),6000);
+  });
+}
+
+let fatal=[], warns=[];
+
+(async function(){
+  /* --- 1. basics --- */
+  const G1='1. මූලික දේවල්';
+  const https=location.protocol==='https:';
+  https ? row(G1,'ok','HTTPS ✓',location.origin)
+        : (row(G1,'bad','HTTPS නෑ',location.protocol+' — install වෙන්නෙ නෑ'), fatal.push('HTTPS'));
+
+  row(G1,'ok','පිටුවේ ලිපිනය',location.href.split('?')[0]);
+
+  const dm = isStandalone() ? 'standalone (ඇප් එකක් විදිහට)' : 'browser (tab එකක් විදිහට)';
+  row(G1, dm.startsWith('standalone')?'ok':'warn', 'දැන් දුවන විදිහ', dm);
+
+  let ls=false; try{localStorage.setItem('_t','1');localStorage.removeItem('_t');ls=true}catch(e){}
+  ls ? row(G1,'ok','localStorage වැඩ කරනවා','දත්ත සේව් වෙනවා')
+     : (row(G1,'bad','localStorage වැඩ කරන්නෙ නෑ','දත්ත සේව් වෙන්නෙ නෑ!'), fatal.push('localStorage'));
+
+  /* --- 2. manifest --- */
+  const G2='2. manifest.json';
+  let man=null;
+  const mh=await head('./manifest.json');
+  if(!mh.ok){
+    row(G2,'bad','manifest.json හම්බුනේ නෑ','HTTP '+mh.status+' — upload වෙලා නෑ');
+    fatal.push('manifest.json missing');
+  }else{
+    row(G2,'ok','manifest.json තියෙනවා','HTTP 200 · '+mh.type);
+    try{
+      man=await (await fetch(bust('./manifest.json'),{cache:'no-store'})).json();
+      row(G2,'ok','ඇතුලේ තියෙන දේ හරි','name: '+man.name+' · display: '+man.display);
+      man.display==='standalone'||man.display==='fullscreen'
+        ? row(G2,'ok','display හරි',man.display)
+        : (row(G2,'bad','display වැරදි',man.display+' — standalone විය යුතුයි'), fatal.push('display'));
+      row(G2, man.icons&&man.icons.length ? 'ok':'bad','අයිකන් ගණන',(man.icons||[]).length+'ක්');
+    }catch(e){
+      row(G2,'bad','manifest.json කැඩිලා','JSON වැරදියි: '+e.message);
+      fatal.push('manifest broken');
+    }
+  }
+
+  /* --- 3. icons (this is usually the problem) --- */
+  const G3='3. අයිකන්';
+  const iconList = (man&&man.icons&&man.icons.length) ? man.icons.map(i=>i.src)
+    : ['./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-192.png','./icons/maskable-512.png'];
+  let big=0, iconFail=0;
+  for(const src of iconList){
+    const h=await head(src);
+    if(!h.ok){ row(G3,'bad',src,'HTTP '+h.status+' — ෆයිල් එක නෑ'); iconFail++; continue; }
+    const s=await imgSize(src);
+    if(!s.ok){ row(G3,'bad',src,'ෆයිල් තියෙනවා ඒත් image එකක් නෙවෙයි ('+h.type+')'); iconFail++; continue; }
+    if(s.w>=192) big++;
+    row(G3,'ok',src, s.w+'×'+s.h+' · '+h.type+' · '+Math.round(h.size/1024)+'KB');
+  }
+  if(iconFail){ fatal.push(iconFail+' icons missing'); }
+  big ? row(G3,'ok','192px හෝ ලොකු අයිකන්',big+'ක් තියෙනවා — install වෙන්න ඇති')
+      : (row(G3,'bad','192px අයිකනයක් නෑ','install වෙන්නෙ නෑ මේකයි හේතුව'), fatal.push('no 192px icon'));
+
+  /* --- 4. service worker --- */
+  const G4='4. Service worker (offline)';
+  const sh=await head('./sw.js');
+  sh.ok ? row(G4,'ok','sw.js තියෙනවා','HTTP 200 · '+Math.round(sh.size/1024)+'KB')
+        : (row(G4,'bad','sw.js හම්බුනේ නෑ','HTTP '+sh.status), fatal.push('sw.js missing'));
+
+  if(!('serviceWorker' in navigator)){
+    row(G4,'bad','මේ browser එකේ SW නෑ','offline වැඩ කරන්නෙ නෑ'); fatal.push('no SW support');
+  }else{
+    try{
+      const regs=await navigator.serviceWorker.getRegistrations();
+      if(!regs.length){
+        row(G4,'warn','SW එකක් register වෙලා නෑ තාම','index.html එක එක වතාවක් අරින්න');
+        warns.push('SW not registered');
+      }else{
+        regs.forEach(r=>{
+          const st = r.active?'active ✓' : (r.installing?'installing…':(r.waiting?'waiting':'?'));
+          row(G4, r.active?'ok':'warn','SW register වෙලා','scope: '+r.scope+' · '+st);
+        });
+        const c=navigator.serviceWorker.controller;
+        c ? row(G4,'ok','පිටුව SW එකෙන් පාලනය වෙනවා','offline වැඩ කරනවා')
+          : (row(G4,'warn','පිටුව තාම SW එකෙන් පාලනය වෙන්නෙ නෑ','එක වතාවක් refresh කරන්න'), warns.push('not controlled'));
+      }
+    }catch(e){ row(G4,'warn','SW තත්වය බලන්න බැරි වුනා',e.message); }
+  }
+
+  /* --- 5. fonts --- */
+  const G5='5. සිංහල අකුරු';
+  let fbad=0;
+  for(const f of ['./fonts/body-sinhala-400.woff2','./fonts/disp-sinhala-700.woff2']){
+    const h=await head(f);
+    h.ok ? row(G5,'ok',f, Math.round(h.size/1024)+'KB')
+         : (row(G5,'bad',f,'HTTP '+h.status+' — fonts ෆෝල්ඩරය upload වෙලා නෑ'), fbad++);
+  }
+  if(fbad) warns.push('fonts missing (offline එකේ අකුරු කැඩෙනවා)');
+
+  /* --- 6. install prompt --- */
+  const G6='6. Install වෙන්නද?';
+  let fired=false;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();fired=true});
+  await new Promise(r=>setTimeout(r,3500));
+  if(isStandalone()){
+    row(G6,'ok','දැනටමත් install වෙලා','මේක ඇප් එකක් විදිහට දුවනවා');
+  }else if(fired){
+    row(G6,'ok','Chrome install කරන්න සූදානම්','"Install and create shortcut" එබුවම ඇත්ත ඇප් එකක් වෙනවා');
+  }else{
+    row(G6,'warn','install prompt එක ආවේ නෑ',
+      'හේතු: (අ) දැනටමත් install වෙලා · (ආ) උඩ ❌ එකක් තියෙනවා · (ඇ) Chrome පරණ manifest එක තියාගෙන ඉන්නවා');
+    warns.push('no install prompt');
+  }
+
+  /* --- verdict --- */
+  const v=document.getElementById('verdict');
+  if(fatal.length){
+    v.className='vbad';
+    v.innerHTML='❌ ප්‍රශ්නය හම්බුනා<br><br>'+fatal.map(f=>'• '+f).join('<br>')+
+      '<br><br>උඩ ❌ තියෙන ඒවා හදන්න ඕන.';
+  }else if(warns.length){
+    v.className='vwait';
+    v.innerHTML='⚠️ ෆයිල් ඔක්කොම හරි — ඒත් තව එකක්<br><br>'+warns.map(w=>'• '+w).join('<br>')+
+      '<br><br>Chrome පරණ එක තියාගෙන ඉන්න පුළුවන්. Chrome → Settings → Site settings → All sites → github.io → <b>Clear & reset</b> කරලා ආයෙත් බලන්න.';
+  }else{
+    v.className='vgood';
+    v.innerHTML='✅ හැම දෙයක්ම හරි!<br><br>⋮ → "Install and create shortcut" එබන්න. දැන් ඇත්ත ඇප් එකක් විදිහට යනවා.';
+  }
+  document.getElementById('raw').textContent=log.join('\n');
+})();
+
+function copyAll(){
+  const t=document.getElementById('raw').textContent;
+  navigator.clipboard.writeText(t).then(()=>alert('කොපි වුනා — දැන් paste කරන්න'))
+    .catch(()=>alert('පහළ තියෙන ටෙක්ස්ට් එක අතින් සෙලෙක්ට් කරලා කොපි කරන්න'));
+}
+</script>
+</body>
+</html>
