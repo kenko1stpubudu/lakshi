@@ -3,7 +3,7 @@
    ඒ නිසා ඩේටා නැති වුනත් ඇප් එක ඇරෙනවා.
    ෆයිල් එකක් වෙනස් කළාම පහළ CACHE අංකය වෙනස් කරන්න. */
 
-const CACHE = 'lakshi-v1';
+const CACHE = 'lakshi-v2';
 
 const SHELL = [
   './',
@@ -13,6 +13,7 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/maskable-512.png',
   './icons/apple-180.png',
+  './icons/maskable-192.png',
   './fonts/body-sinhala-400.woff2',
   './fonts/body-sinhala-500.woff2',
   './fonts/body-sinhala-600.woff2',
